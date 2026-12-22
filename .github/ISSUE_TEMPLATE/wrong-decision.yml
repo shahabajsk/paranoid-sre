@@ -1,0 +1,26 @@
+name: Wrong decision
+description: The guard allowed something dangerous or stopped something safe
+labels: [wrong-decision]
+body:
+  - type: textarea
+    id: command
+    attributes:
+      label: Command
+      description: The exact command. Replace real hosts, names and secrets first.
+      render: shell
+    validations:
+      required: true
+  - type: dropdown
+    id: expected
+    attributes:
+      label: What should have happened?
+      options: [allow, ask, deny]
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened?
+      description: 'Output of `python3 hooks/guard.py --check "<command>"`'
+    validations:
+      required: true

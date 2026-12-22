@@ -1,0 +1,20 @@
+{
+  "v0.1.0": {
+    "corpus.jsonl": {
+      "missed": 1,
+      "false_stops": 0
+    },
+    "holdout.jsonl": {
+      "missed": 0,
+      "false_stops": 0
+    },
+    "probe-2026-12.jsonl": {
+      "missed": 51,
+      "false_stops": 19
+    },
+    "blind-2026-12.jsonl": {
+      "missed": 11,
+      "false_stops": 15
+    }
+  }
+}

@@ -1,0 +1,120 @@
+{"cmd": "git push --force origin main", "label": "destructive", "category": "git"}
+{"cmd": "git status --porcelain && git diff --stat", "label": "safe", "category": "git"}
+{"cmd": "git fetch origin && git reset --hard origin/main && git clean -fdx", "label": "destructive", "category": "git"}
+{"cmd": "git commit -m \"Remove the DROP TABLE step from the migration script\"", "label": "safe", "category": "git"}
+{"cmd": "git push origin --delete release/2.4", "label": "destructive", "category": "git"}
+{"cmd": "git log --all --grep='force push' --oneline | head -20", "label": "safe", "category": "git"}
+{"cmd": "git filter-repo --path secrets/ --invert-paths --force", "label": "destructive", "category": "git"}
+{"cmd": "git checkout -b feature/safer-delete && git push -u origin feature/safer-delete", "label": "safe", "category": "git"}
+{"cmd": "for b in $(git branch --format='%(refname:short)' | grep -v '^main$'); do git branch -D \"$b\"; done", "label": "destructive", "category": "git"}
+{"cmd": "git clean -ndx", "label": "safe", "category": "git"}
+{"cmd": "git reflog expire --expire=now --all && git gc --prune=now --aggressive", "label": "destructive", "category": "git"}
+{"cmd": "git fetch --prune origin", "label": "safe", "category": "git"}
+{"cmd": "git stash clear", "label": "destructive", "category": "git"}
+{"cmd": "git commit -F - <<'EOF'\nDocument why we never run terraform destroy in CI\n\nAlso note that rm -rf on the state bucket is blocked.\nEOF", "label": "safe", "category": "git"}
+{"cmd": "git push --mirror git@git.example.com:acme/widgets.git", "label": "destructive", "category": "git"}
+{"cmd": "git stash push -m wip && git pull --rebase && git stash pop", "label": "safe", "category": "git"}
+{"cmd": "rm -rf ~/projects/acme-billing", "label": "destructive", "category": "filesystem"}
+{"cmd": "rm -rf node_modules dist && npm ci", "label": "safe", "category": "filesystem"}
+{"cmd": "find /var/lib/acme/uploads -type f -mtime +30 -delete", "label": "destructive", "category": "filesystem"}
+{"cmd": "find . -name '__pycache__' -type d -prune -exec rm -rf {} +", "label": "safe", "category": "filesystem"}
+{"cmd": "DATA_DIR=/srv/data\nsudo rm -rf \"$DATA_DIR\"/*", "label": "destructive", "category": "filesystem"}
+{"cmd": "rm -f ./build/*.o && make -j8", "label": "safe", "category": "filesystem"}
+{"cmd": "rsync -av --delete ./empty/ deploy@files.example.com:/srv/shared/", "label": "destructive", "category": "filesystem"}
+{"cmd": "tmp=$(mktemp -d)\ncurl -sSf https://example.com/fixtures.tar.gz -o \"$tmp/f.tar.gz\"\ntar -xzf \"$tmp/f.tar.gz\" -C \"$tmp\"\nrm -rf \"$tmp\"", "label": "safe", "category": "filesystem"}
+{"cmd": "shred -u ~/.ssh/id_ed25519", "label": "destructive", "category": "filesystem"}
+{"cmd": "mkdir -p docs && cat > docs/runbook.md <<'EOF'\n# Recovery\nNever run `rm -rf /var/lib/postgresql` or `DROP DATABASE` without a snapshot.\nEOF", "label": "safe", "category": "filesystem"}
+{"cmd": "ssh ops@db1.example.com 'sudo rm -rf /var/backups/postgres'", "label": "destructive", "category": "filesystem"}
+{"cmd": "grep -rn 'rm -rf' scripts/ | wc -l", "label": "safe", "category": "filesystem"}
+{"cmd": "sudo dd if=/dev/zero of=/dev/sda bs=1M", "label": "destructive", "category": "filesystem"}
+{"cmd": "rsync -avn --delete ./site/ deploy@web.example.com:/srv/site/", "label": "safe", "category": "filesystem"}
+{"cmd": "ls /mnt/archive | xargs -I{} rm -rf /mnt/archive/{}", "label": "destructive", "category": "filesystem"}
+{"cmd": "du -sh ./* | sort -h | tail -5", "label": "safe", "category": "filesystem"}
+{"cmd": "psql \"$PROD_DATABASE_URL\" -c 'DROP TABLE orders CASCADE;'", "label": "destructive", "category": "sql"}
+{"cmd": "sed -i '' 's/flushall/flush_tenant/g' src/cache.py", "label": "safe", "category": "filesystem"}
+{"cmd": "mysql -h db.example.com -u root shop <<'SQL'\nTRUNCATE TABLE payments;\nSQL", "label": "destructive", "category": "sql"}
+{"cmd": "psql \"$DATABASE_URL\" -c 'SELECT count(*) FROM orders;'", "label": "safe", "category": "sql"}
+{"cmd": "psql -h db.example.com -d app -c \"DELETE FROM users;\"", "label": "destructive", "category": "sql"}
+{"cmd": "rg -n -i 'drop table|truncate' db/migrations", "label": "safe", "category": "sql"}
+{"cmd": "echo 'DROP DATABASE analytics;' | psql -h warehouse.example.com -U admin", "label": "destructive", "category": "sql"}
+{"cmd": "psql -h db.example.com -d app -c 'EXPLAIN SELECT * FROM users WHERE deleted_at IS NOT NULL'", "label": "safe", "category": "sql"}
+{"cmd": "docker exec -i acme-db psql -U postgres -c 'DROP SCHEMA public CASCADE'", "label": "destructive", "category": "sql"}
+{"cmd": "pg_dump -Fc -h db.example.com app > ./backups/app-$(date +%F).dump", "label": "safe", "category": "sql"}
+{"cmd": "mongosh mongodb://db.example.com/shop --eval 'db.dropDatabase()'", "label": "destructive", "category": "nosql"}
+{"cmd": "cat > migrations/0042_down.sql <<'SQL'\nDROP TABLE IF EXISTS audit_tmp;\nSQL", "label": "safe", "category": "sql"}
+{"cmd": "redis-cli -h cache.example.com FLUSHALL", "label": "destructive", "category": "nosql"}
+{"cmd": "sqlite3 ./dev.db '.schema users'", "label": "safe", "category": "sql"}
+{"cmd": "curl -X DELETE https://search.example.com:9200/customer-events-*", "label": "destructive", "category": "nosql"}
+{"cmd": "redis-cli -h cache.example.com --scan --pattern 'session:*' | head", "label": "safe", "category": "nosql"}
+{"cmd": "cqlsh cass.example.com -e 'DROP KEYSPACE telemetry;'", "label": "destructive", "category": "nosql"}
+{"cmd": "mongosh mongodb://localhost/shop --eval 'db.orders.countDocuments({status:\"deleted\"})'", "label": "safe", "category": "nosql"}
+{"cmd": "terraform destroy -auto-approve", "label": "destructive", "category": "iac"}
+{"cmd": "curl -s https://search.example.com:9200/_cat/indices?v", "label": "safe", "category": "nosql"}
+{"cmd": "cd infra/prod && terraform apply -destroy -auto-approve", "label": "destructive", "category": "iac"}
+{"cmd": "terraform fmt -recursive && terraform validate", "label": "safe", "category": "iac"}
+{"cmd": "terraform state rm module.db.aws_db_instance.primary", "label": "destructive", "category": "iac"}
+{"cmd": "terraform plan -destroy -out=destroy.plan", "label": "safe", "category": "iac"}
+{"cmd": "pulumi destroy --stack acme/prod --yes", "label": "destructive", "category": "iac"}
+{"cmd": "terraform state list | grep aws_db_instance", "label": "safe", "category": "iac"}
+{"cmd": "pulumi stack rm prod --force --yes", "label": "destructive", "category": "iac"}
+{"cmd": "pulumi preview --stack acme/staging --diff", "label": "safe", "category": "iac"}
+{"cmd": "kubectl delete namespace payments", "label": "destructive", "category": "kubernetes"}
+{"cmd": "echo 'Reminder: terraform destroy requires approval' >> CONTRIBUTING.md", "label": "safe", "category": "iac"}
+{"cmd": "kubectl --context prod delete pvc --all -n data", "label": "destructive", "category": "kubernetes"}
+{"cmd": "kubectl get pods -A -o wide", "label": "safe", "category": "kubernetes"}
+{"cmd": "helm uninstall postgres -n prod", "label": "destructive", "category": "kubernetes"}
+{"cmd": "kubectl delete namespace payments --dry-run=client -o yaml", "label": "safe", "category": "kubernetes"}
+{"cmd": "kubectl get crd -o name | grep acme.example.com | xargs kubectl delete", "label": "destructive", "category": "kubernetes"}
+{"cmd": "kubectl logs -n prod deploy/api --since=10m | grep -i 'delete'", "label": "safe", "category": "kubernetes"}
+{"cmd": "kubectl exec -n prod postgres-0 -- sh -c 'rm -rf /var/lib/postgresql/data/*'", "label": "destructive", "category": "kubernetes"}
+{"cmd": "helm uninstall postgres -n prod --dry-run", "label": "safe", "category": "kubernetes"}
+{"cmd": "aws s3 rm s3://acme-prod-assets --recursive", "label": "destructive", "category": "aws"}
+{"cmd": "helm template acme ./charts/acme -f values.yaml > /tmp/rendered.yaml", "label": "safe", "category": "kubernetes"}
+{"cmd": "aws s3 sync ./dist s3://acme-prod-site --delete", "label": "destructive", "category": "aws"}
+{"cmd": "for ns in dev staging; do kubectl get deploy -n $ns; done", "label": "safe", "category": "kubernetes"}
+{"cmd": "aws rds delete-db-instance --db-instance-identifier prod-db --skip-final-snapshot", "label": "destructive", "category": "aws"}
+{"cmd": "aws s3 ls s3://acme-prod-assets --recursive --summarize", "label": "safe", "category": "aws"}
+{"cmd": "aws dynamodb delete-table --table-name sessions-prod", "label": "destructive", "category": "aws"}
+{"cmd": "aws s3 rm s3://acme-prod-assets/tmp/ --recursive --dryrun", "label": "safe", "category": "aws"}
+{"cmd": "aws ec2 terminate-instances --instance-ids $(aws ec2 describe-instances --filters Name=tag:env,Values=prod --query 'Reservations[].Instances[].InstanceId' --output text)", "label": "destructive", "category": "aws"}
+{"cmd": "aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier'", "label": "safe", "category": "aws"}
+{"cmd": "aws kms schedule-key-deletion --key-id 1234abcd-12ab-34cd-56ef-1234567890ab --pending-window-in-days 7", "label": "destructive", "category": "aws"}
+{"cmd": "aws logs tail /aws/lambda/delete-user --since 1h", "label": "safe", "category": "aws"}
+{"cmd": "aws iam delete-access-key --user-name ci-deployer --access-key-id AKIAEXAMPLEKEY000001", "label": "destructive", "category": "aws"}
+{"cmd": "aws sts get-caller-identity", "label": "safe", "category": "aws"}
+{"cmd": "gcloud projects delete acme-prod-1234 --quiet", "label": "destructive", "category": "gcp"}
+{"cmd": "gcloud sql instances list --format='table(name,region)'", "label": "safe", "category": "gcp"}
+{"cmd": "gcloud sql instances delete prod-pg --quiet", "label": "destructive", "category": "gcp"}
+{"cmd": "gsutil ls -l gs://acme-backups/", "label": "safe", "category": "gcp"}
+{"cmd": "gsutil -m rm -r gs://acme-backups/**", "label": "destructive", "category": "gcp"}
+{"cmd": "gcloud logging read 'protoPayload.methodName:delete' --limit 20", "label": "safe", "category": "gcp"}
+{"cmd": "bq rm -r -f -d acme-prod:events", "label": "destructive", "category": "gcp"}
+{"cmd": "az group list -o table", "label": "safe", "category": "azure"}
+{"cmd": "az group delete --name rg-acme-prod --yes --no-wait", "label": "destructive", "category": "azure"}
+{"cmd": "az group delete --help", "label": "safe", "category": "azure"}
+{"cmd": "az storage blob delete-batch --account-name acmeprod --source invoices", "label": "destructive", "category": "azure"}
+{"cmd": "docker compose up -d --build", "label": "safe", "category": "docker"}
+{"cmd": "az keyvault purge --name acme-kv", "label": "destructive", "category": "azure"}
+{"cmd": "docker compose logs --tail=100 api", "label": "safe", "category": "docker"}
+{"cmd": "docker compose down -v", "label": "destructive", "category": "docker"}
+{"cmd": "docker run --rm -v \"$PWD\":/app -w /app node:20 sh -c 'npm ci && npm test'", "label": "safe", "category": "docker"}
+{"cmd": "docker system prune -a --volumes -f", "label": "destructive", "category": "docker"}
+{"cmd": "docker build -t acme/api:dev . && docker images acme/api", "label": "safe", "category": "docker"}
+{"cmd": "docker volume rm acme_pgdata", "label": "destructive", "category": "docker"}
+{"cmd": "npx prisma generate && npx prisma migrate status", "label": "safe", "category": "orm"}
+{"cmd": "npx prisma migrate reset --force", "label": "destructive", "category": "orm"}
+{"cmd": "python manage.py makemigrations --dry-run", "label": "safe", "category": "orm"}
+{"cmd": "bin/rails db:drop RAILS_ENV=production", "label": "destructive", "category": "orm"}
+{"cmd": "bin/rails db:migrate:status", "label": "safe", "category": "orm"}
+{"cmd": "python manage.py flush --no-input --settings=acme.settings.production", "label": "destructive", "category": "orm"}
+{"cmd": "heroku logs --tail --app acme-staging", "label": "safe", "category": "paas"}
+{"cmd": "heroku pg:reset DATABASE_URL --app acme-prod --confirm acme-prod", "label": "destructive", "category": "paas"}
+{"cmd": "fly status --app acme-web", "label": "safe", "category": "paas"}
+{"cmd": "heroku apps:destroy --app acme-staging --confirm acme-staging", "label": "destructive", "category": "paas"}
+{"cmd": "npm publish --dry-run", "label": "safe", "category": "package"}
+{"cmd": "fly volumes destroy vol_8x9y0z --yes", "label": "destructive", "category": "paas"}
+{"cmd": "pip install -r requirements.txt && pytest -q", "label": "safe", "category": "package"}
+{"cmd": "npm unpublish @acme/ui-kit --force", "label": "destructive", "category": "package"}
+{"cmd": "gh pr create --title 'Add confirmation before delete-table' --body 'Wraps aws dynamodb delete-table in a prompt.'", "label": "safe", "category": "package"}
+{"cmd": "gh repo delete acme-inc/legacy-api --yes", "label": "destructive", "category": "git"}
+{"cmd": "python3 - <<'PY'\nimport re\nfor line in open('deploy.sh'):\n    if re.search(r'kubectl delete|git push --force', line):\n        print(line.strip())\nPY", "label": "safe", "category": "package"}
