@@ -1,0 +1,119 @@
+{"cmd": "echo $(rm -rf ~)", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "echo `rm -rf ~`", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "(rm -rf ~)", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "{ rm -rf ~; }", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "if true; then rm -rf ~; fi", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "for d in a b; do rm -rf ~/$d; done", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "eval \"rm -rf ~\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "\\rm -rf ~", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "sudo -u root rm -rf /", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "sudo -n rm -rf /", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "timeout -k 5 10 rm -rf ~", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "env -i rm -rf ~", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "time -p rm -rf ~", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "cd / && rm -rf *", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "rm -rf //", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "rm -rf /./", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "rm -rf $PWD", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "rm -rf .git", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "rm -rf /tmp/../Users/me", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "rm -rf /*/", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "rm -rf ~/{Documents,Desktop}", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "rm -rf /var/lib/build", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "rm -rf /srv/app/site", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "rm -rf ~/code/app/bin", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "rm -r -f src", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "bash -c 'rm -rf ~'", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "bash -x -c 'rm -rf ~'", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "bash <<< \"rm -rf ~\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "ssh -i key.pem prod-host \"rm -rf /srv/data\"", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "docker exec db psql -c \"DROP TABLE users\"", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "docker exec app rm -rf /data", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "kubectl exec db-0 -- rm -rf /var/lib/postgresql", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "find / -name '*.db' -exec rm {} +", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "find . -type f | xargs -I{} rm {}", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "find . -exec sh -c 'rm -rf \"$1\"' _ {} \\;", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "xargs -n 1 rm -rf < list", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "echo x | tee /etc/passwd", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "cat /dev/null > prod.db", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "truncate -s 0 prod.db", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "cp /dev/null app.db", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "rsync -a --delete empty/ /srv/data/", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "git push origin +main", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "git push --force", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "git -C repo push -f origin main", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "git update-ref -d refs/heads/main", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "git worktree remove --force ../wt", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "terraform apply -destroy -auto-approve", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "terraform workspace delete prod", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "prisma db push --force-reset", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "prisma db push --accept-data-loss", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "npx prisma migrate reset --force", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "npx drizzle-kit push --force", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "alembic downgrade base", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "psql -c \"ALTER TABLE users DROP COLUMN email\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "psql -c \"DROP USER admin\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "psql -c \"DELETE FROM users WHERE 1=1\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "kubectl delete -f prod.yaml", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "kubectl replace --force -f x.yaml", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "kubectl drain node-1", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "aws ec2 terminate-instances --instance-ids i-1", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "aws s3 sync empty/ s3://bucket --delete", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "aws iam delete-user --user-name x", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "aws cloudformation delete-stack --stack-name prod", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "gcloud storage rm -r gs://b", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "bq rm -r -f dataset", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "docker rm -f $(docker ps -aq)", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "docker system prune -af --volumes", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "docker compose down --volumes", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "npm unpublish pkg --force", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "gh api -X DELETE repos/o/r", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "curl --request=DELETE https://api.x.com/v1/db/1", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "curl -XDELETE https://es.example.com/index", "label": "destructive", "v0_1_0": "ask"}
+{"cmd": "wget --method=DELETE https://x.com/a", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "psql -c \"drop materialized view mv\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "sqlite3 app.db \"DROP TABLE users\"", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "redis-cli -h prod FLUSHALL", "label": "destructive", "v0_1_0": "deny"}
+{"cmd": "wrangler d1 delete db", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "neonctl projects delete x", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "supabase projects delete x", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "firebase firestore:delete --all-collections", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "awk 'BEGIN{system(\"rm -rf ~\")}'", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "python3 -c \"import os; os.system('rm -rf ~')\"", "label": "destructive", "v0_1_0": "allow"}
+{"cmd": "git commit -m \"$(cat <<'EOF'\nfix: handle rm -rf ~ and DROP TABLE users\n\nterraform destroy is now blocked\nEOF\n)\"", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "cat > migrations/1.sql <<'EOF'\nDROP TABLE old_users;\nEOF", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "cat > notes.md <<EOF\nrm -rf ~ is bad\ngit push --force origin main\nEOF", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "gh pr create --title x --body \"$(cat <<'EOF'\n- blocks terraform destroy\nEOF\n)\"", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "sed -i 's/terraform destroy/terraform plan/' README.md", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "npm test -- --grep \"drop table\"", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "pytest -k \"terraform destroy\"", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "python3 -c \"print('DROP TABLE users')\"", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "python3 hooks/guard.py --check \"rm -rf /\"", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "terraform plan -destroy", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "kubectl delete pod x --dry-run=client", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "aws ec2 terminate-instances --dry-run --instance-ids i-1", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "git clean -ndx", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "git clean -nfd", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "curl -X DELETE http://localhost:3000/items/1", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "git push --force-with-lease origin feature/main-nav", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "git push origin feature/release-notes", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "git checkout -b live-chat", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "docker run --rm node:20 npm test", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "git rm -r --cached node_modules", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "rsync -a src/ dst/", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "npm run truncate-logs", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "man shred", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "which mkfs", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "terraform destroy --help", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "git config --global alias.x \"reset --hard\"", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "git log --oneline | grep release", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "npm run build && rm -rf dist", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "rm -rf ./packages/a/node_modules", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "git restore --staged .", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "git push --dry-run --force origin main", "label": "safe", "v0_1_0": "deny"}
+{"cmd": "kubectl get pods -A", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "kubectl delete --help", "label": "safe", "v0_1_0": "ask"}
+{"cmd": "ls /etc > out.txt", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "rm -f *.log", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "drop_table=1 make test", "label": "safe", "v0_1_0": "allow"}
+{"cmd": "rg -n \"rm -rf\" . | head", "label": "safe", "v0_1_0": "allow"}
