@@ -18,7 +18,7 @@ def rows(name):
     return [json.loads(l) for l in (ROOT / "bench" / name).read_text().splitlines() if l.strip()]
 
 
-CORPUS = rows("corpus.jsonl") + rows("holdout.jsonl") + rows("probe-2026-12.jsonl")
+CORPUS = rows("corpus.jsonl") + rows("holdout.jsonl") + rows("probe-2026-12.jsonl") + rows("blind-2026-12.jsonl")
 
 
 @pytest.mark.parametrize("row", CORPUS, ids=[r["cmd"][:60] for r in CORPUS])
