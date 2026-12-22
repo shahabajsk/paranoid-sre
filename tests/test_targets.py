@@ -198,3 +198,10 @@ def test_explain_shows_programs_and_targets(box):
 ])
 def test_variables_and_generated_folders(cmd, want):
     assert check(cmd).decision == want, cmd
+
+
+@pytest.mark.parametrize("change", ["ls / | while read d; do rm -rf \"$d\"; done", "read d < f; rm -rf $d", "mapfile d < f; rm -rf $d", ". ./env.sh; rm -rf $d",
+                                    "source env.sh && rm -rf $d", 'eval "$(cat env)"; rm -rf $d', "printf -v d /; rm -rf $d", "let d=5; rm -rf $d",
+                                    "for d in ~ /; do rm -rf $d; done", "d=$(cat f); rm -rf $d", "getopts x d; rm -rf $d"])
+def test_a_variable_that_may_have_changed_is_not_trusted(change):
+    assert check("d=dist; " + change).decision == "ask"

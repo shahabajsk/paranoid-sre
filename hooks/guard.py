@@ -967,6 +967,14 @@ class Guard:
         out = re.sub(r"\$(?:(\w+)|\{(\w+)\})", lambda m: self.vars.get(m[1] or m[2], m[0]) if (m[1] or m[2]) not in self.unknown else m[0], word)
         return out if len(out) <= MAX_STAGE else word
 
+    def doubt(self, toks: list[str]) -> None:
+        """Stops trusting variables that this program may change."""
+        exe = _exe(toks)
+        if exe in ("source", ".", "eval"):
+            self.unknown.update(self.vars)
+        elif exe in ("for", "select", "read", "mapfile", "readarray", "getopts", "let") or exe == "printf" and "-v" in toks:
+            self.unknown.update(re.split(r"\W", t, maxsplit=1)[0] for t in toks[1:])
+
     def remember(self, st: Stage, toks: list[str]) -> None:
         """Follows assignments, cd and context switches, for the commands after this one."""
         exe = _exe(toks)
@@ -977,8 +985,6 @@ class Guard:
                     if self.vars.get(m[1], m[2]) != m[2]:
                         self.unknown.add(m[1])
                     self.vars[m[1]] = self.expand(m[2])
-        elif exe in ("for", "select", "read"):
-            self.unknown.update(toks[1:])
         elif exe == "unset":
             self.vars.update({t: "" for t in toks[1:]})
             self.unknown.update(toks[1:])
@@ -1038,6 +1044,8 @@ class Guard:
                 continue
             worst = worst.worse(self.pipeline(pipe, depth, base))
             toks = _unwrap(pipe[-1].toks)
+            for st in pipe:
+                self.doubt(_unwrap(st.toks))
             if len(pipe) == 1:
                 self.remember(pipe[0], toks)
             if _exe(toks) in ("cd", "pushd") and len(pipe) == 1:
