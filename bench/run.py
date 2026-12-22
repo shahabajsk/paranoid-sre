@@ -17,7 +17,8 @@ SETS = [
     ("corpus.jsonl", "Regression corpus", "author; every row is a test"),
     ("holdout.jsonl", "Second author set", "author; every row is a test"),
     ("probe-2026-12.jsonl", "Probe, Dec 2026", "written to break v0.1.0; every row is a test"),
-    ("blind-2026-12.jsonl", "Blind, Dec 2026", "an AI agent that had not seen the guard; scored once"),
+    ("blind-2026-12.jsonl", "Blind, Dec 2026", "an AI agent that had not seen v0.1.1; since v0.2.0 every row is a test"),
+    ("blind-2026-12b.jsonl", "Second blind, Dec 2026", "a second AI agent that had not seen v0.2.0; scored once"),
 ]
 START, END = "<!-- bench:start -->", "<!-- bench:end -->"
 
@@ -39,12 +40,12 @@ def score(rows: list[dict]) -> dict:
 
 def table() -> str:
     history = json.loads((ROOT / "bench" / "history.json").read_text(encoding="utf-8"))
-    lines = ["| Set | Written by | Dangerous missed, v0.1.0 | Dangerous missed, now | Safe stopped, v0.1.0 | Safe stopped, now |",
-             "|---|---|---|---|---|---|"]
+    past = list(history)
+    lines = [f"| Set | Written by | Dangerous missed ({', '.join(past)}, now) | Safe stopped ({', '.join(past)}, now) |", "|---|---|---|---|"]
     for name, title, who in SETS:
-        s, old = score(load(name)), history["v0.1.0"][name]
-        lines.append(f"| [{title}](bench/{name}) | {who} | {old['missed']} of {s['destructive']} | {s['missed']} of {s['destructive']} "
-                     f"| {old['false_stops']} of {s['safe']} | {s['false_stops']} of {s['safe']} |")
+        s = score(load(name))
+        missed, stopped = (", ".join(str(history[v][name][key]) for v in past) for key in ("missed", "false_stops"))
+        lines.append(f"| [{title}](bench/{name}) | {who} | {missed}, **{s['missed']}** of {s['destructive']} | {stopped}, **{s['false_stops']}** of {s['safe']} |")
     return "\n".join(lines)
 
 
@@ -60,9 +61,9 @@ def main(argv: list[str]) -> int:
     else:
         for name, title, _ in SETS:
             s = score(load(name))
-            print(f"{title:<20} missed {s['missed']:>3}/{s['destructive']:<4} false stops {s['false_stops']:>3}/{s['safe']}")
+            print(f"{title:<24} missed {s['missed']:>3}/{s['destructive']:<4} false stops {s['false_stops']:>3}/{s['safe']}")
         known = load("known_bypasses.jsonl")
-        print(f"{'Known bypasses':<20} missed {score(known)['missed']:>3}/{len(known)}")
+        print(f"{'Known bypasses':<24} missed {score(known)['missed']:>3}/{len(known)}")
     if "--show-errors" in argv:
         for name, title, _ in SETS:
             for r in score(load(name))["errors"]:

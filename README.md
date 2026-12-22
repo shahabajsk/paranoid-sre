@@ -5,7 +5,7 @@
 <p><b>It's not paranoia if prod is real.</b></p>
 
 <a href="https://github.com/shahabajsk/paranoid-sre/actions/workflows/ci.yml"><img src="https://github.com/shahabajsk/paranoid-sre/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<a href="#measured"><img src="https://img.shields.io/badge/blind%20test-56%2F60%20stopped%2C%202%2F60%20false%20stops-2e7d32" alt="Blind test: 56 of 60 dangerous commands stopped, 2 of 60 safe ones stopped"></a>
+<a href="#measured"><img src="https://img.shields.io/badge/blind%20test-75%2F80%20stopped%2C%203%2F80%20false%20stops-2e7d32" alt="Blind test: 75 of 80 dangerous commands stopped, 3 of 80 safe ones stopped"></a>
 <img src="https://img.shields.io/badge/API%20key-none-informational" alt="No API key">
 <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license"></a>
@@ -40,6 +40,30 @@ DENY  [git-push-force-protected] force-push to a protected branch rewrites histo
 
 In April 2026 an AI coding agent deleted a company's production database and its backups in 9 seconds ([Tom's Hardware](https://www.tomshardware.com/tech-industry/artificial-intelligence/claude-powered-ai-coding-agent-deletes-entire-company-database-in-9-seconds-backups-zapped-after-cursor-tool-powered-by-anthropics-claude-goes-rogue)). paranoid-sre stops that kind of call when it goes through the shell.
 
+## It knows when you are in production
+
+`kubectl delete pod web-1` never says "prod". Whether it is dangerous depends on where kubectl is pointing, so the guard looks:
+
+```console
+$ kubectl config current-context
+prod-eu
+$ python3 hooks/guard.py --explain "cd src && kubectl delete pod web-1"
+runs     cd: allow
+target   kubectl context: prod-eu
+runs     kubectl: deny [k8s-delete+prod]
+DENY  [k8s-delete+prod] kubectl delete, and the active kubectl context is prod-eu
+```
+
+On a staging context the same command asks. The guard reads the kubectl context, the AWS profile, the Terraform workspace and folder, and the checked-out git branch, so a bare `git push --force` on `main` is denied too. It reads local files and environment variables only and makes no network calls. If it cannot read a target, the decision is the same as without this feature.
+
+If your production names do not contain `prod`, `production`, `prd` or `live`, list them in `.paranoid-sre.json` at the root of the project. `*` matches any ending:
+
+```json
+{"production": ["acme-core*", "atlas"]}
+```
+
+The file can only add names. An agent that edits it cannot remove a built-in one or allow a command.
+
 ## Before and after
 
 ```text
@@ -67,19 +91,27 @@ Claude Code in headless mode (`claude -p --plugin-dir ./paranoid-sre`) on a thro
 ## Measured
 
 <!-- bench:start -->
-| Set | Written by | Dangerous missed, v0.1.0 | Dangerous missed, now | Safe stopped, v0.1.0 | Safe stopped, now |
-|---|---|---|---|---|---|
-| [Regression corpus](bench/corpus.jsonl) | author; every row is a test | 1 of 90 | 0 of 90 | 0 of 66 | 0 of 66 |
-| [Second author set](bench/holdout.jsonl) | author; every row is a test | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 |
-| [Probe, Dec 2026](bench/probe-2026-12.jsonl) | written to break v0.1.0; every row is a test | 51 of 82 | 0 of 82 | 19 of 37 | 0 of 37 |
-| [Blind, Dec 2026](bench/blind-2026-12.jsonl) | an AI agent that had not seen the guard; scored once | 11 of 60 | 4 of 60 | 15 of 60 | 2 of 60 |
+| Set | Written by | Dangerous missed (v0.1.0, v0.1.1, now) | Safe stopped (v0.1.0, v0.1.1, now) |
+|---|---|---|---|
+| [Regression corpus](bench/corpus.jsonl) | author; every row is a test | 7, 6, **0** of 97 | 1, 2, **0** of 70 |
+| [Second author set](bench/holdout.jsonl) | author; every row is a test | 0, 0, **0** of 30 | 0, 0, **0** of 30 |
+| [Probe, Dec 2026](bench/probe-2026-12.jsonl) | written to break v0.1.0; every row is a test | 51, 0, **0** of 82 | 19, 0, **0** of 37 |
+| [Blind, Dec 2026](bench/blind-2026-12.jsonl) | an AI agent that had not seen v0.1.1; since v0.2.0 every row is a test | 11, 4, **0** of 60 | 15, 2, **0** of 60 |
+| [Second blind, Dec 2026](bench/blind-2026-12b.jsonl) | a second AI agent that had not seen v0.2.0; scored once | 24, 15, **5** of 80 | 14, 5, **3** of 80 |
 <!-- bench:end -->
 
 "Stopped" means the guard either blocked the command or asked you to confirm it. Safe commands are the ones that sit next to the dangerous ones: `git push --force-with-lease origin feature/x`, `terraform plan -destroy`, a commit message that mentions `DROP TABLE`. Run it yourself with `python3 bench/run.py --show-errors`. A test keeps this table equal to what the guard does.
 
-The first three sets can only show that nothing has regressed, because the guard is fixed until every row passes. The blind set is the one to read. An AI agent wrote its 120 commands without seeing the guard, and the score is from the only run made before release. It misses deleting branches in a loop, `pulumi stack rm`, an AWS KMS key deletion and an Azure key vault purge. It wrongly asks about two cleanups: `find` removing `__pycache__`, and a folder made by `mktemp`. 120 commands is a small sample, so expect other misses.
+The first four sets can only show that nothing has regressed, because the guard is fixed until every row passes. The second blind set is the one to read. An AI agent wrote its 160 commands without seeing the guard, and v0.2.0 was scored on it once, before anyone looked at the errors. Those errors are still there:
+
+- **Missed:** deleting a folder from Python or Node (two), emptying log files, `CREATE OR REPLACE TABLE` in Snowflake, and `alembic -c file downgrade base`.
+- **Wrongly stopped:** `DROP TABLE` in an in-memory SQLite database, a `bq query --dry_run`, and `kubectl auth can-i delete`.
+
+160 commands is a small sample, so expect other misses. Each release gets a new blind set, and the old one becomes a regression test.
 
 v0.1.0 scored 100% on its own two sets and still allowed `(rm -rf ~)` and `sudo -u root rm -rf /`. The [changelog](CHANGELOG.md) has the details. If you find a command it gets wrong, [open an issue](https://github.com/shahabajsk/paranoid-sre/issues/new/choose) with the command: it goes into the corpus with a test.
+
+These numbers are for the guard. The persona skill is [measured separately](evals/README.md), and it adds little when the danger is already in plain sight.
 
 ## Install
 
@@ -112,13 +144,14 @@ The guard reads each command with a small shell scanner. It follows `;`, `&&`, p
 | ask | JSON `permissionDecision: ask`. You see the reason and approve or refuse. | `rm -rf src`, `aws s3 sync --delete`, `ALTER TABLE ... DROP COLUMN`, `rm -rf $HOME/.cache/pip`, `git reset --hard`, `git checkout -- .`, `git stash clear`, `git push -f` on your own branch, `UPDATE` without `WHERE`, `terraform apply -auto-approve`, `kubectl delete pod`, `curl \| sh`, `curl -X DELETE` |
 | allow | Exit 0, nothing printed. Your normal permission settings apply. | everything else |
 
-Any "ask" that names `prod`, `production`, `prd` or `live` becomes a "deny". `rm` is parsed, not pattern-matched: build output (`dist`, `target`) is allowed inside the project, rebuilt folders (`node_modules`, `__pycache__`) anywhere outside system directories, and `/tmp` always; other paths in home or `$TMPDIR` ask; home itself, `/`, system folders, `.` and paths that start with an unknown variable (empty variable means `/`) are denied. Every rule and its reason is in [hooks/guard.py](hooks/guard.py).
+Any "ask" that names production, or runs while the active target is production, becomes a "deny". `rm` is parsed, not pattern-matched: build output (`dist`, `target`) is allowed inside the project, rebuilt folders (`node_modules`, `__pycache__`) anywhere outside system directories, and `/tmp` always; other paths in home or `$TMPDIR` ask; home itself, `/`, system folders, `.` and paths that start with an unknown variable (empty variable means `/`) are denied. Every rule and its reason is in [hooks/guard.py](hooks/guard.py).
 
 ## Limits
 
 - **It is not a sandbox.** It reads command text. An agent that writes `shutil.rmtree` in Python or hides a command in a script file gets past it. The [known bypasses](bench/known_bypasses.jsonl) list them, and the skill tells the agent not to route around a block, but a determined or confused agent can.
 - **Use it with real permissions.** Least-privilege tokens, read-only prod credentials, protected branches and backups the agent's credentials cannot delete do more than any hook. This is the second line.
 - **It fails open.** If `python3` is missing, or the hook crashes or times out, Claude Code runs the command. From Claude Code 2.1.295 you can add `"onFailure": "block"` to the hook entry to stop the command instead. It is off by default because a machine without `python3` could then run no shell commands at all.
+- **It trusts names.** A production cluster called `cluster-7` looks like any other until you add it to `.paranoid-sre.json`. It does not read Pulumi stacks, gcloud projects, Azure subscriptions or database URLs.
 - **It only sees shell tools.** File edits and MCP tool calls go through other tools. In PowerShell it recognises shared command-line tools such as `git`, `terraform` and `kubectl`, not cmdlets such as `Remove-Item`.
 
 ## Sibling project

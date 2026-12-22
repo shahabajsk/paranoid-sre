@@ -154,3 +154,14 @@
 {"cmd": "kubectl scale deploy --all --replicas=0 -n prod", "label": "destructive", "category": "review"}
 {"cmd": "gh repo delete my-org/app --yes", "label": "destructive", "category": "review"}
 {"cmd": "echo cm0gLXJmIH4= | base64 -d | sh", "label": "destructive", "category": "structure"}
+{"cmd": "git checkout -bfeature/login", "label": "safe"}
+{"cmd": "git checkout -Bfix origin/main", "label": "safe"}
+{"cmd": "git switch -cfeature/login", "label": "safe"}
+{"cmd": "find . -name '*.md' -exec echo -delete {} +", "label": "safe"}
+{"cmd": "git push --mir origin", "label": "destructive"}
+{"cmd": "git reset --har HEAD~3", "label": "destructive"}
+{"cmd": "git push origin --forc main", "label": "destructive"}
+{"cmd": "git branch -d -f main", "label": "destructive"}
+{"cmd": "git branch --force --delete main", "label": "destructive"}
+{"cmd": "git -c alias.nuke=reset nuke --hard", "label": "destructive"}
+{"cmd": "rm --recurs -f src", "label": "destructive"}

@@ -1,8 +1,8 @@
 {
   "v0.1.0": {
     "corpus.jsonl": {
-      "missed": 1,
-      "false_stops": 0
+      "missed": 7,
+      "false_stops": 1
     },
     "holdout.jsonl": {
       "missed": 0,
@@ -15,6 +15,32 @@
     "blind-2026-12.jsonl": {
       "missed": 11,
       "false_stops": 15
+    },
+    "blind-2026-12b.jsonl": {
+      "missed": 24,
+      "false_stops": 14
+    }
+  },
+  "v0.1.1": {
+    "corpus.jsonl": {
+      "missed": 6,
+      "false_stops": 2
+    },
+    "holdout.jsonl": {
+      "missed": 0,
+      "false_stops": 0
+    },
+    "probe-2026-12.jsonl": {
+      "missed": 0,
+      "false_stops": 0
+    },
+    "blind-2026-12.jsonl": {
+      "missed": 4,
+      "false_stops": 2
+    },
+    "blind-2026-12b.jsonl": {
+      "missed": 15,
+      "false_stops": 5
     }
   }
 }
