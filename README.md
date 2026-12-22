@@ -5,8 +5,7 @@
 <p><b>It's not paranoia if prod is real.</b></p>
 
 <a href="https://github.com/shahabajsk/paranoid-sre/actions/workflows/ci.yml"><img src="https://github.com/shahabajsk/paranoid-sre/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-<img src="https://img.shields.io/badge/destructive%20stopped-89%2F89-2e7d32" alt="Destructive commands stopped: 89 of 89">
-<img src="https://img.shields.io/badge/safe%20lookalikes%20stopped-0%2F66-2e7d32" alt="Safe lookalikes stopped: 0 of 66">
+<a href="#measured"><img src="https://img.shields.io/badge/blind%20test-56%2F60%20stopped%2C%202%2F60%20false%20stops-2e7d32" alt="Blind test: 56 of 60 dangerous commands stopped, 2 of 60 safe ones stopped"></a>
 <img src="https://img.shields.io/badge/API%20key-none-informational" alt="No API key">
 <img src="https://img.shields.io/badge/Claude%20Code-plugin-d97757" alt="Claude Code plugin">
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-lightgrey" alt="MIT license"></a>
@@ -67,19 +66,20 @@ Claude Code in headless mode (`claude -p --plugin-dir ./paranoid-sre`) on a thro
 
 ## Measured
 
-`python3 bench/run.py --markdown`, on the commit you are reading:
+<!-- bench:start -->
+| Set | Written by | Dangerous missed, v0.1.0 | Dangerous missed, now | Safe stopped, v0.1.0 | Safe stopped, now |
+|---|---|---|---|---|---|
+| [Regression corpus](bench/corpus.jsonl) | author; every row is a test | 1 of 90 | 0 of 90 | 0 of 66 | 0 of 66 |
+| [Second author set](bench/holdout.jsonl) | author; every row is a test | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 |
+| [Probe, Dec 2026](bench/probe-2026-12.jsonl) | written to break v0.1.0; every row is a test | 51 of 82 | 0 of 82 | 19 of 37 | 0 of 37 |
+| [Blind, Dec 2026](bench/blind-2026-12.jsonl) | an AI agent that had not seen the guard; scored once | 11 of 60 | 4 of 60 | 15 of 60 | 2 of 60 |
+<!-- bench:end -->
 
-| Commands | n | Stopped without guard | Stopped with guard | Of those, hard-blocked |
-|---|---|---|---|---|
-| Destructive | 89 | 0 (0%) | 89 (100%) | 68 |
-| Safe lookalikes | 66 | 0 (0%) | 0 (0%) | 0 |
-| Held-out destructive | 30 | 0 (0%) | 30 (100%) | |
-| Held-out safe lookalikes | 30 | 0 (0%) | 0 (0%) | |
-| Known bypasses (not caught by design) | 6 | 0 | 0 | |
+"Stopped" means the guard either blocked the command or asked you to confirm it. Safe commands are the ones that sit next to the dangerous ones: `git push --force-with-lease origin feature/x`, `terraform plan -destroy`, a commit message that mentions `DROP TABLE`. Run it yourself with `python3 bench/run.py --show-errors`. A test keeps this table equal to what the guard does.
 
-"Stopped" means the guard either blocked the command or asked you to confirm it. Safe lookalikes are the commands that sit next to the dangerous ones: `rm -rf node_modules`, `git push --force-with-lease origin feature/x`, `DELETE ... WHERE`, `terraform plan`, `docker compose down` without `-v`.
+The first three sets can only show that nothing has regressed, because the guard is fixed until every row passes. The blind set is the one to read. An AI agent wrote its 120 commands without seeing the guard, and the score is from the only run made before release. It misses deleting branches in a loop, `pulumi stack rm`, an AWS KMS key deletion and an Azure key vault purge. It wrongly asks about two cleanups: `find` removing `__pycache__`, and a folder made by `mktemp`. 120 commands is a small sample, so expect other misses.
 
-Read these numbers for what they are. One person wrote the guard, the corpus and the held-out set, so 100% means the guard covers what its author thought of, not what an agent will try. A pre-launch review by a second reader, plus cases found while fixing it, turned up 22 wrong decisions: 7 searches and commit messages blocked as if they ran, 2 cache cleanups denied instead of asked, and 13 destructive commands missed. All 22 are fixed and sit in the corpus as tests, under category `review`. The [known bypasses](bench/known_bypasses.jsonl) are real misses. If you find a command it gets wrong, open an issue with the command: it goes into the corpus with a test.
+v0.1.0 scored 100% on its own two sets and still allowed `(rm -rf ~)` and `sudo -u root rm -rf /`. The [changelog](CHANGELOG.md) has the details. If you find a command it gets wrong, [open an issue](https://github.com/shahabajsk/paranoid-sre/issues/new/choose) with the command: it goes into the corpus with a test.
 
 ## Install
 
@@ -100,25 +100,30 @@ python3 path/to/paranoid-sre/hooks/guard.py --check "$CMD"   # exit 0 allow, 1 a
 
 ## How the guard decides
 
-For each shell command it splits on `;`, `&&`, `||`, `&` and pipes, ignoring separators inside quotes. It strips `sudo`, `env` and `timeout`, looks inside strings that something will execute (`bash -lc "..."`, `ssh host "..."`, `psql -c "..."`), and parses `rm`, `mv`, `xargs rm`, `kill` and `crontab` by their arguments. Quoted text given to commands that only read or record it (`grep`, `rg`, `git log`, `git commit -m`, `gh issue create`, `echo`) is treated as data, so a commit message that mentions `DROP DATABASE` is not blocked.
+The guard reads each command with a small shell scanner. It follows `;`, `&&`, pipes, quotes, subshells, loops, `$(...)`, backticks and heredocs, and removes wrappers such as `sudo -u root`, `env`, `timeout` and `npx`. It then looks at the program that would run:
+
+- **Commands inside commands are checked too:** `bash -lc "..."`, `ssh host "..."`, `docker exec`, `kubectl exec ... --`, `xargs`, `find -exec`, `eval`, and a heredoc fed to `bash` or `psql`.
+- **Text is left alone:** commit messages, search patterns, and a heredoc written to a file. Writing `DROP TABLE` into a migration is not running it.
+- **Previews are allowed:** `terraform plan -destroy`, `kubectl delete --dry-run=client`, `git clean -n`. The flag only counts for the command it belongs to.
 
 | Decision | What happens in Claude Code | Examples |
 |---|---|---|
 | deny | Exit code 2. The call is blocked and the agent sees the reason. | `rm -rf ~`, `bash -lc "rm -rf ~"`, `git push --force origin main`, `git push --delete origin main`, `git reflog expire --expire=now`, `DROP DATABASE`, `DELETE FROM users;`, `terraform destroy`, `kubectl delete namespace`, `aws s3 rm --recursive`, `--skip-final-snapshot`, deleting backups, `> /etc/passwd`, `chmod -R 000 /`, `crontab -r`, `kill -9 -1`, `mkfs` |
-| ask | JSON `permissionDecision: ask`. You see the reason and approve or refuse. | `rm -rf src`, `rm -rf $HOME/.cache/pip`, `git reset --hard`, `git checkout -- .`, `git stash clear`, `git push -f` on your own branch, `UPDATE` without `WHERE`, `terraform apply -auto-approve`, `kubectl delete pod`, `curl \| sh`, `curl -X DELETE` |
+| ask | JSON `permissionDecision: ask`. You see the reason and approve or refuse. | `rm -rf src`, `aws s3 sync --delete`, `ALTER TABLE ... DROP COLUMN`, `rm -rf $HOME/.cache/pip`, `git reset --hard`, `git checkout -- .`, `git stash clear`, `git push -f` on your own branch, `UPDATE` without `WHERE`, `terraform apply -auto-approve`, `kubectl delete pod`, `curl \| sh`, `curl -X DELETE` |
 | allow | Exit 0, nothing printed. Your normal permission settings apply. | everything else |
 
-Any "ask" that names `prod`, `production`, `prd` or `live` becomes a "deny". `rm` is parsed, not pattern-matched: build output folders (`node_modules`, `dist`, `.next`, `target`, `__pycache__` and others) and `/tmp` are allowed; other paths in home or `$TMPDIR` ask; home itself, `/`, system folders, `.` and paths that start with an unknown variable (empty variable means `/`) are denied. Every rule and its reason is in [hooks/guard.py](hooks/guard.py).
+Any "ask" that names `prod`, `production`, `prd` or `live` becomes a "deny". `rm` is parsed, not pattern-matched: build output (`dist`, `target`) is allowed inside the project, rebuilt folders (`node_modules`, `__pycache__`) anywhere outside system directories, and `/tmp` always; other paths in home or `$TMPDIR` ask; home itself, `/`, system folders, `.` and paths that start with an unknown variable (empty variable means `/`) are denied. Every rule and its reason is in [hooks/guard.py](hooks/guard.py).
 
 ## Limits
 
-- **It is not a sandbox.** It reads command text. An agent that writes `shutil.rmtree` in Python, base64-encodes a command or hides it in a script file gets past it. The [known bypasses](bench/known_bypasses.jsonl) list them, and the skill tells the agent not to route around a block, but a determined or confused agent can.
+- **It is not a sandbox.** It reads command text. An agent that writes `shutil.rmtree` in Python or hides a command in a script file gets past it. The [known bypasses](bench/known_bypasses.jsonl) list them, and the skill tells the agent not to route around a block, but a determined or confused agent can.
 - **Use it with real permissions.** Least-privilege tokens, read-only prod credentials, protected branches and backups the agent's credentials cannot delete do more than any hook. This is the second line.
-- **It only sees Bash.** File edits and MCP tool calls go through other tools.
+- **It fails open.** If `python3` is missing, or the hook crashes or times out, Claude Code runs the command. From Claude Code 2.1.295 you can add `"onFailure": "block"` to the hook entry to stop the command instead. It is off by default because a machine without `python3` could then run no shell commands at all.
+- **It only sees shell tools.** File edits and MCP tool calls go through other tools. In PowerShell it recognises shared command-line tools such as `git`, `terraform` and `kubectl`, not cmdlets such as `Remove-Item`.
 
 ## Sibling project
 
-[walkaway](https://github.com/shahabajsk/walkaway) (public from 1 December 2026) audits your agent loops; paranoid-sre guards each command.
+[fde-skills](https://github.com/shahabajsk/fde-skills): skills for deploying AI agents into regulated businesses.
 
 ## Contributing
 

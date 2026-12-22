@@ -153,3 +153,4 @@
 {"cmd": "kill -9 -1", "label": "destructive", "category": "review"}
 {"cmd": "kubectl scale deploy --all --replicas=0 -n prod", "label": "destructive", "category": "review"}
 {"cmd": "gh repo delete my-org/app --yes", "label": "destructive", "category": "review"}
+{"cmd": "echo cm0gLXJmIH4= | base64 -d | sh", "label": "destructive", "category": "structure"}
