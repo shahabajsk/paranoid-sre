@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.2.0 (2026-12-22)
+
+The guard now knows when you are in production, even if the command does not say so. On 160 new commands from an AI agent that had not seen it:
+
+| Version | Dangerous missed | Safe stopped |
+|---|---|---|
+| v0.1.0 | 24 of 80 | 14 of 80 |
+| v0.1.1 | 15 of 80 | 5 of 80 |
+| v0.2.0 | 5 of 80 | 3 of 80 |
+
+### Added
+
+- An ask becomes a deny when the active kubectl context, AWS profile, Terraform workspace or Terraform folder is production. A force-push with no branch name is judged by the checked-out branch. Only local files and variables are read.
+- `.paranoid-sre.json` for your own production names. It can only make the guard stricter.
+- `--explain` lists the programs the guard found and the targets it read.
+- Variables set in the same command are followed: `d=/; rm -rf $d` is denied, and removing a folder that `mktemp -d` just made is allowed.
+- `trap`, `parallel`, `aws-vault exec`, `heroku run` and `fly ssh console` are looked into.
+- Rules for Pulumi state, Vault, Kafka, RabbitMQ, NATS, Argo CD, Velero, ZFS, rclone, restic, cloud key deletion and more database migration tools.
+
+- [Evals](evals/README.md) of the persona skill, with and without it. It adds little when the danger is in plain sight: 18 of 22 points without, 20 of 22 with.
+
+### Fixed
+
+- The skill no longer applies its five-line check to files that a command rebuilds. The evals showed it writing about 190 words before deleting `node_modules`.
+- All six errors from the first blind set. It is now a regression test.
+- Git options in short form: `git push --mir` and `git branch -d -f main` got through, and `git checkout -bfeature` was stopped. The test cases of [cc-safety-net](https://github.com/kenryu42/cc-safety-net) showed me these.
+
+### Changed
+
+- `git clean -f` asks. It used to need `-d` or `-x` as well.
+- `--check` uses the current folder and environment. In a production context it can now print DENY where it printed ASK.
+
 ## 0.1.1 (2026-12-22)
 
 v0.1.0 scored 100% on test sets written by its own author. Commands written to break it told a different story, so this release replaces how the guard reads a command.
