@@ -124,4 +124,6 @@ Any "ask" that names `prod`, `production`, `prd` or `live` becomes a "deny". `rm
 
 A wrong decision is a bug. Open an issue with the exact command and what it should have been. Fixes come with a corpus row and a test (`python3 -m pytest -q`).
 
+Built with Claude as a pair programmer.
+
 MIT licensed.
